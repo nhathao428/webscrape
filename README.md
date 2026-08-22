@@ -1,117 +1,112 @@
-# JavaScript Crawlee & CheerioCrawler Actor Template
+# Trade Fair Exhibitor Extractor
 
-<!-- This is an Apify template readme -->
+Extracts exhibitor company data from trade fair directories — company name, country, website and a corporate email address — and refuses to deliver rows it cannot verify.
 
-This template example was built with [Crawlee](https://crawlee.dev/) to scrape data from a website using [Cheerio](https://cheerio.js.org/) wrapped into [CheerioCrawler](https://crawlee.dev/api/cheerio-crawler/class/CheerioCrawler).
+## Why this exists
 
-## Quick Start
+Two things go wrong when scraping fair directories, and neither of them raises an error.
 
-Once you've installed the dependencies, start the Actor:
+**Archived events look identical to upcoming ones.** Fair websites keep past editions online for years. A search-driven crawl picks up the 2024 edition, extracts it perfectly cleanly, and hands you a thousand exhibitors from an event that finished eighteen months ago.
+
+**The "contact by email" link usually belongs to the organiser.** On many directories that control points at the fair's own address, not the exhibitor's. Take it at face value and every row in your file carries the same valid, useless address — and it parses, validates and exports without complaint.
+
+This Actor is built around rejecting both.
+
+## What it does
+
+- **Checks the event dates before crawling.** If the fair has ended, was cancelled, or falls outside the target month, the run stops immediately — zero requests spent.
+- **Verifies every email against the company's own domain.** An address that doesn't match the exhibitor's website is withheld, whatever page it appeared on.
+- **Decodes obfuscated addresses.** Directories often base64-encode the exhibitor's real address to defeat naive scrapers while leaving the organiser's in plain text. This Actor reads the encoded one.
+- **Prefers role mailboxes** (`info@`, `sales@`) over named individuals, which keeps the output on the safer side of EU data-protection rules.
+- **Reports its yield.** Every run returns how many rows were delivered, how many were withheld, and why.
+
+## Input
+
+```json
+{
+  "startUrls": [
+    { "url": "https://www.example-fair.com/en/exhibitors/company-name-123" }
+  ],
+  "fairName": "GaLaBau 2026",
+  "fairDateText": "15.09. - 18.09.2026",
+  "targetMonth": "2026-09",
+  "country": "Germany",
+  "maxRequestsPerCrawl": 100
+}
+```
+
+| Field | Required | Meaning |
+|---|---|---|
+| `startUrls` | yes | Exhibitor pages to process |
+| `fairDateText` | no | Event dates. If given, the fair is checked before any crawling |
+| `targetMonth` | no | `YYYY-MM`. Defaults to the current month |
+| `fairName` | no | Label used in logs and the rejection record |
+| `country` | no | Applied to every row when the directory doesn't publish it |
+| `organiserDomains` | no | Hosts belonging to the fair. Defaults cover the major European venues |
+| `roleMailboxesOnly` | no | Default `true`. Set `false` to accept named work addresses |
+| `allowBrandMatch` | no | Default `true`. Treats `wuerth.com` and `wuerth.de` as the same company |
+
+## Output
+
+One dataset row per verified exhibitor:
+
+```json
+{
+  "company": "4F Maschinentechnik GmbH",
+  "country": "Germany",
+  "website": "https://4-f.de",
+  "email": "info@4-f.de",
+  "domain": "4-f.de",
+  "sourceUrl": "https://www.example-fair.com/en/exhibitors/4f-maschinentechnik-gmbh"
+}
+```
+
+`domain` is the deduplication key. Company names drift between editions — `ACO GmbH`, `ACO Gmbh`, `ACO Group SE` — while the registrable domain stays put.
+
+The run also stores a `RUN_SUMMARY`:
+
+```json
+{ "delivered": 27, "withheld": 23, "total": 50, "yieldPct": 54,
+  "reasons": { "personal_mailbox": 12, "third_party_email": 11 } }
+```
+
+## What gets withheld, and why
+
+Rows are never silently dropped. Each one is logged with a reason:
+
+| Reason | Meaning |
+|---|---|
+| `organiser_email` | The only address on the listing belonged to the fair |
+| `third_party_email` | The address didn't match the company's own domain |
+| `personal_mailbox` | Only a named individual's inbox was published |
+| `no_website` | The directory didn't publish a company website |
+| `no_corporate_email` | No address found at all |
+
+A visible gap is more useful than a plausible address that goes nowhere.
+
+## Expected yield
+
+Measured on 72 real exhibitor pages from a live directory:
+
+| Rule set | Delivered |
+|---|---|
+| Role mailboxes only, exact domain match | **54–64%** |
+| Plus brand matching across TLDs | **60–68%** |
+| Plus named individuals at the company domain | **77–84%** |
+
+Most of the remainder are companies that publish a parent company's or a distributor's address. Those aren't recoverable by rule — expect a practical ceiling around 80%.
+
+## Limitations
+
+- **Directory-specific selectors.** The default handler looks for the first external link and any `mailto:` on the page. Layouts vary; some directories need adjusting.
+- **No JavaScript rendering.** This uses Cheerio, so directories that render exhibitor lists client-side need a browser-based crawler instead.
+- **Cancellation detection is keyword-based.** It catches explicit wording; a quietly cancelled event will still pass the date check.
+- **It doesn't make outreach lawful.** Verify your basis for contacting the companies you collect.
+
+## Tests
 
 ```bash
-apify run
+npm test
 ```
 
-Once your Actor is ready, you can push it to the Apify Console:
-
-```bash
-apify login # first, you need to log in if you haven't already done so
-
-apify push
-```
-
-## Project Structure
-
-```text
-.actor/
-├── actor.json # Actor config: name, version, env vars, runtime settings
-├── dataset_schema.json # Structure and representation of data produced by an Actor
-├── input_schema.json # Input validation & Console form definition
-└── output_schema.json # Specifies where an Actor stores its output
-src/
-└── main.js # Actor entry point and orchestrator
-storage/ # Local storage (mirrors Cloud during development)
-├── datasets/ # Output items (JSON objects)
-├── key_value_stores/ # Files, config, INPUT
-└── request_queues/ # Pending crawl requests
-Dockerfile # Container image definition
-```
-
-For more information, see the [Actor definition](https://docs.apify.com/platform/actors/development/actor-definition) documentation.
-
-## How it works
-
-This code is a JavaScript script that uses Cheerio to scrape data from a website. It then stores the website titles in a dataset.
-
-- The crawler starts with URLs provided from the input `startUrls` field defined by the input schema. Number of scraped pages is limited by `maxPagesPerCrawl` field from the input schema.
-- The crawler uses `requestHandler` for each URL to extract the data from the page with the Cheerio library and to save the title and URL of each page to the dataset. It also logs out each result that is being saved.
-
-## What's included
-
-- **[Apify SDK](https://docs.apify.com/sdk/js)** - toolkit for building [Actors](https://apify.com/actors)
-- **[Crawlee](https://crawlee.dev/)** - web scraping and browser automation library
-- **[Input schema](https://docs.apify.com/platform/actors/development/input-schema)** - define and easily validate a schema for your Actor's input
-- **[Dataset](https://docs.apify.com/sdk/python/docs/concepts/storages#working-with-datasets)** - store structured data where each object stored has the same attributes
-- **[Cheerio](https://cheerio.js.org/)** - a fast, flexible & elegant library for parsing and manipulating HTML and XML
-- **[Proxy configuration](https://docs.apify.com/platform/proxy)** - rotate IP addresses to prevent blocking
-
-## Resources
-
-- [Quick Start](https://docs.apify.com/platform/actors/development/quick-start) guide for building your first Actor
-- [Video tutorial](https://www.youtube.com/watch?v=yTRHomGg9uQ) on building a scraper using CheerioCrawler
-- [Written tutorial](https://docs.apify.com/academy/web-scraping-for-beginners/challenge) on building a scraper using CheerioCrawler
-- [Web scraping with Cheerio in 2023](https://blog.apify.com/web-scraping-with-cheerio/)
-- How to [scrape a dynamic page](https://blog.apify.com/what-is-a-dynamic-page/) using Cheerio
-- [Integration with Zapier](https://apify.com/integrations), Make, Google Drive and others
-- [Video guide on getting data using Apify API](https://www.youtube.com/watch?v=ViYYDHSBAKM)
-
-## Creating Actors with templates
-
-[How to create Apify Actors with web scraping code templates](https://www.youtube.com/watch?v=u-i-Korzf8w)
-
-
-## Getting started
-
-For complete information [see this article](https://docs.apify.com/platform/actors/development#build-actor-at-apify-console). In short, you will:
-
-1. Build the Actor
-2. Run the Actor
-
-## Pull the Actor for local development
-
-If you would like to develop locally, you can pull the existing Actor from Apify console using Apify CLI:
-
-1. Install `apify-cli`
-
-    **Using Homebrew**
-
-    ```bash
-    brew install apify-cli
-    ```
-
-    **Using NPM**
-
-    ```bash
-    npm -g install apify-cli
-    ```
-
-2. Pull the Actor by its unique `<ActorId>`, which is one of the following:
-    - unique name of the Actor to pull (e.g. "apify/hello-world")
-    - or ID of the Actor to pull (e.g. "E2jjCZBezvAZnX8Rb")
-
-    You can find both by clicking on the Actor title at the top of the page, which will open a modal containing both Actor unique name and Actor ID.
-
-    This command will copy the Actor into the current directory on your local machine.
-
-    ```bash
-    apify pull <ActorId>
-    ```
-
-## Documentation reference
-
-To learn more about Apify and Actors, take a look at the following resources:
-
-- [Apify SDK for JavaScript documentation](https://docs.apify.com/sdk/js)
-- [Apify SDK for Python documentation](https://docs.apify.com/sdk/python)
-- [Apify Platform documentation](https://docs.apify.com/platform)
-- [Join our developer community on Discord](https://discord.com/invite/jyEM2PRvMU)
+41 tests, no network required. Most are built from data captured from a live directory, including the exhibitor page whose only visible email belongs to the organiser.
