@@ -1,7 +1,8 @@
 // Crawlee - web scraping and browser automation library (https://crawlee.dev)
 import { CheerioCrawler } from '@crawlee/cheerio';
 // Apify SDK - toolkit for building Apify Actors (https://docs.apify.com/sdk/js/)
-import { Actor } from 'apify';
+// `log` is exported separately — there is no Actor.log in SDK v3.
+import { Actor, log } from 'apify';
 
 import { assessFair, monthWindow, Verdict } from './extractor.js';
 import { createRouter } from './routes.js';
@@ -28,7 +29,7 @@ const {
 } = (await Actor.getInput()) ?? {};
 
 if (startUrls.length === 0) {
-    Actor.log.warning('No startUrls provided — nothing to do.');
+    log.warning('No startUrls provided — nothing to do.');
     await Actor.exit();
 }
 
@@ -50,11 +51,11 @@ if (fairDateText) {
         now,
     );
 
-    Actor.log.info(`Fair check: ${verdict.verdict} — ${verdict.reason}`);
+    log.info(`Fair check: ${verdict.verdict} — ${verdict.reason}`);
 
     if (verdict.verdict !== Verdict.ELIGIBLE) {
         await Actor.setValue('FAIR_REJECTED', verdict);
-        Actor.log.warning('Fair is not eligible; no exhibitors extracted.');
+        log.warning('Fair is not eligible; no exhibitors extracted.');
         await Actor.exit();
     }
 }
@@ -86,7 +87,7 @@ await crawler.run(startUrls);
 const total = stats.delivered + stats.withheld;
 const yieldPct = total ? Math.round((stats.delivered / total) * 100) : 0;
 
-Actor.log.info(
+log.info(
     `Done: ${stats.delivered}/${total} delivered (${yieldPct}%) — ${JSON.stringify(stats.reasons)}`,
 );
 await Actor.setValue('RUN_SUMMARY', { ...stats, total, yieldPct });
