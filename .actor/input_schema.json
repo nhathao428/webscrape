@@ -1,25 +1,86 @@
 {
     "$schema": "https://apify.com/schemas/v1/input.ide.json",
-    "title": "CheerioCrawler Template",
+    "title": "Trade Fair Exhibitor Extractor",
     "type": "object",
     "schemaVersion": 1,
     "properties": {
         "startUrls": {
-            "title": "Start URLs",
+            "title": "Exhibitor pages",
             "type": "array",
-            "description": "URLs to start with.",
+            "description": "Exhibitor detail pages from a fair directory. Each page should show one company.",
             "editor": "requestListSources",
             "prefill": [
                 {
-                    "url": "https://crawlee.dev"
+                    "url": "https://www.galabau-messe.com/en/exhibitors/4f-maschinentechnik-gmbh-2613555"
                 }
             ]
         },
+        "fairName": {
+            "title": "Fair name",
+            "type": "string",
+            "description": "Label used in the log and in the rejection record. Optional.",
+            "editor": "textfield",
+            "prefill": "GaLaBau 2026"
+        },
+        "fairDateText": {
+            "title": "Fair dates",
+            "type": "string",
+            "description": "Event dates as published by the organiser, e.g. \"15.09. - 18.09.2026\". If set, the fair is checked before any page is crawled — a past, cancelled or out-of-window event costs zero requests. Leave empty to skip the check.",
+            "editor": "textfield",
+            "prefill": "15.09. - 18.09.2026"
+        },
+        "targetMonth": {
+            "title": "Target month",
+            "type": "string",
+            "description": "YYYY-MM. Fairs outside this month are rejected. Defaults to the current month.",
+            "editor": "textfield",
+            "prefill": "2026-09"
+        },
+        "country": {
+            "title": "Country",
+            "type": "string",
+            "description": "Applied to every row when the directory does not publish a country per exhibitor.",
+            "editor": "textfield"
+        },
+        "roleMailboxesOnly": {
+            "title": "Role mailboxes only",
+            "type": "boolean",
+            "description": "Accept only company addresses such as info@ or sales@, not named individuals. Safer under EU data-protection rules, but lowers yield by roughly 20 percentage points.",
+            "default": true
+        },
+        "allowBrandMatch": {
+            "title": "Match across TLD variants",
+            "type": "boolean",
+            "description": "Treat wuerth.com and wuerth.de as the same company. Recovers large firms that publish one domain and send mail from another.",
+            "default": true
+        },
+        "organiserDomains": {
+            "title": "Fair organiser domains",
+            "type": "array",
+            "description": "Hosts belonging to the fair itself. Any address from these is refused — exhibitor pages routinely expose the organiser's address instead of the exhibitor's. Defaults cover the major European venues.",
+            "editor": "stringList",
+            "prefill": [
+                "nuernbergmesse.de",
+                "galabau-messe.com",
+                "messefrankfurt.com",
+                "koelnmesse.de"
+            ]
+        },
         "maxRequestsPerCrawl": {
-            "title": "Max Requests per Crawl",
+            "title": "Max requests per crawl",
             "type": "integer",
-            "description": "Maximum number of requests that can be made by this crawler.",
-            "default": 100
+            "description": "Upper bound on pages fetched in one run.",
+            "default": 100,
+            "minimum": 1
+        },
+        "useProxy": {
+            "title": "Use Apify Proxy",
+            "type": "boolean",
+            "description": "Route requests through Apify Proxy. Off by default — most fair directories do not require it.",
+            "default": false
         }
-    }
+    },
+    "required": [
+        "startUrls"
+    ]
 }
