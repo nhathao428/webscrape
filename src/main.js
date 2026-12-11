@@ -26,6 +26,7 @@ const {
     fairDateText = null,
     targetMonth = null,
     useProxy = false,
+    followCompanySite = true,
 } = (await Actor.getInput()) ?? {};
 
 if (startUrls.length === 0) {
@@ -33,7 +34,7 @@ if (startUrls.length === 0) {
     await Actor.exit();
 }
 
-// ── Fair gate ───────────────────────────────────────────────────────────────
+// ── Fair gate ───────────────────────────────────────────────────────────────────────────
 // Decide from the dates whether this event is worth crawling at all. Fair sites
 // keep past editions online indefinitely, and an archived edition extracts just
 // as cleanly as a live one — the output is simply worthless. Checking first
@@ -60,7 +61,7 @@ if (fairDateText) {
     }
 }
 
-// ── Crawl ───────────────────────────────────────────────────────────────────
+// ── Crawl ────────────────────────────────────────────────────────────────────────────
 
 const stats = { delivered: 0, withheld: 0, reasons: {} };
 
@@ -68,18 +69,22 @@ const proxyConfiguration = useProxy
     ? await Actor.createProxyConfiguration({ checkAccess: true })
     : undefined;
 
+const router = createRouter(
+    { organiserDomains, roleMailboxesOnly, allowBrandMatch, country, followCompanySite },
+    stats,
+);
+
 const crawler = new CheerioCrawler({
     proxyConfiguration,
     maxRequestsPerCrawl,
-    requestHandler: createRouter(
-        { organiserDomains, roleMailboxesOnly, allowBrandMatch, country },
-        stats,
-    ),
+    requestHandler: router,
+    failedRequestHandler: ({ request, log: reqLog }) => router.onFailed(request, reqLog),
 });
 
 await crawler.run(startUrls);
+router.finalize(log);
 
-// ── Report ──────────────────────────────────────────────────────────────────
+// ── Report ───────────────────────────────────────────────────────────────────────────
 // The yield rate is the number worth watching. A run that succeeds but returns
 // far fewer usable rows than usual is the failure mode that hides best, so it
 // gets reported explicitly rather than inferred from the dataset size.
