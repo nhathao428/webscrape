@@ -73,6 +73,12 @@
             "default": 100,
             "minimum": 1
         },
+        "followCompanySite": {
+            "title": "Look up the company's own website",
+            "type": "boolean",
+            "description": "When the directory shows only the organiser's address (or none), visit the exhibitor's website — home page, then up to 3 contact / Impressum pages — and take a role mailbox on the company's own domain. Uses up to 4 extra requests per exhibitor.",
+            "default": true
+        },
         "useProxy": {
             "title": "Use Apify Proxy",
             "type": "boolean",
