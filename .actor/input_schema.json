@@ -20,21 +20,21 @@
             "type": "string",
             "description": "Label used in the log and in the rejection record. Optional.",
             "editor": "textfield",
-            "prefill": "GaLaBau 2026"
+            "prefill": "GaLaBau 2028"
         },
         "fairDateText": {
             "title": "Fair dates",
             "type": "string",
             "description": "Event dates as published by the organiser, e.g. \"15.09. - 18.09.2026\". If set, the fair is checked before any page is crawled — a past, cancelled or out-of-window event costs zero requests. Leave empty to skip the check.",
             "editor": "textfield",
-            "prefill": "15.09. - 18.09.2026"
+            "prefill": "12.09. - 15.09.2028"
         },
         "targetMonth": {
             "title": "Target month",
             "type": "string",
             "description": "YYYY-MM. Fairs outside this month are rejected. Defaults to the current month.",
             "editor": "textfield",
-            "prefill": "2026-09"
+            "prefill": "2028-09"
         },
         "country": {
             "title": "Country",

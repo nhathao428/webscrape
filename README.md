@@ -2,6 +2,14 @@
 
 Extracts exhibitor company data from trade fair directories — company name, country, website and a corporate email address — and refuses to deliver rows it cannot verify.
 
+## Quick start (1 minute)
+
+1. Click **Try for free**. The input is prefilled with a live GaLaBau 2028 exhibitor page.
+2. Click **Start**. The run checks the fair dates, opens the exhibitor page and the company's own website, and returns a row only if it can verify a corporate email on the company's domain.
+3. For your own fair: paste the **exhibitor detail pages** (one company per URL) into *Exhibitor pages*, set *Fair dates* and *Target month* to the edition you want, and run.
+
+Tip: leave *Fair dates* empty to skip the date check. If the dates you enter are in the past, the run stops on purpose and returns zero rows (see `FAIR_REJECTED` in the key-value store).
+
 ## Why this exists
 
 Two things go wrong when scraping fair directories, and neither of them raises an error.
@@ -27,9 +35,9 @@ This Actor is built around rejecting both.
   "startUrls": [
     { "url": "https://www.example-fair.com/en/exhibitors/company-name-123" }
   ],
-  "fairName": "GaLaBau 2026",
-  "fairDateText": "15.09. - 18.09.2026",
-  "targetMonth": "2026-09",
+  "fairName": "GaLaBau 2028",
+  "fairDateText": "12.09. - 15.09.2028",
+  "targetMonth": "2028-09",
   "country": "Germany",
   "maxRequestsPerCrawl": 100
 }
