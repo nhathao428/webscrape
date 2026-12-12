@@ -34,7 +34,7 @@ if (startUrls.length === 0) {
     await Actor.exit();
 }
 
-// ── Fair gate ───────────────────────────────────────────────────────────────────────────
+// ── Fair gate ────────────────────────────────────────────────────────────────────────────
 // Decide from the dates whether this event is worth crawling at all. Fair sites
 // keep past editions online indefinitely, and an archived edition extracts just
 // as cleanly as a live one — the output is simply worthless. Checking first
