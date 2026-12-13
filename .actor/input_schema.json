@@ -40,7 +40,8 @@
             "title": "Country",
             "type": "string",
             "description": "Applied to every row when the directory does not publish a country per exhibitor.",
-            "editor": "textfield"
+            "editor": "textfield",
+            "prefill": "Germany"
         },
         "roleMailboxesOnly": {
             "title": "Role mailboxes only",
