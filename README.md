@@ -1,6 +1,8 @@
-# Trade Fair Exhibitor Extractor
+# Trade Show Exhibitor Email Scraper - Verified B2B Leads
 
 Extracts exhibitor company data from trade fair directories — company name, country, website and a corporate email address — and refuses to deliver rows it cannot verify.
+
+**Email is included in the price: $5 per 1,000 verified rows.** Rows it can't verify are withheld and never charged, so you don't pay extra per email found or for addresses that go nowhere.
 
 ## Quick start (1 minute)
 
@@ -111,8 +113,18 @@ Earlier measurement on 72 real exhibitor pages from the GaLaBau 2026 directory, 
 
 Most of the remainder are companies that publish a parent company's or a distributor's address. Those aren't recoverable by rule — expect a practical ceiling around 80%.
 
+## Pricing
+
+| Event | Price |
+|---|---|
+| Verified exhibitor row | $0.005 ($5 per 1,000) |
+| Actor start | $0.01 |
+
+Withheld rows cost nothing. Example: 200 exhibitor pages at an 80% yield give 160 rows, so $0.80 + $0.01 start = **$0.81**.
+
 ## Limitations
 
+- **One company per URL.** Paste exhibitor detail pages. A directory's list page is not expanded into its exhibitors yet.
 - **Directory-specific selectors.** The default handler looks for the first external link and any `mailto:` on the page. Layouts vary; some directories need adjusting.
 - **No JavaScript rendering.** This uses Cheerio, so directories that render exhibitor lists client-side need a browser-based crawler instead.
 - **Cancellation detection is keyword-based.** It catches explicit wording; a quietly cancelled event will still pass the date check.
